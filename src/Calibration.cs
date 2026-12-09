@@ -170,6 +170,29 @@ namespace Kopfgeld
             return changed;
         }
 
+        // Below the own team Hunt lists the next one under a heading "Team 2". With fewer than
+        // three players that heading lands in a name box: it and every row below belong to another
+        // team, so their names and stars are cleared. Returns whether something was cleared.
+        static readonly Regex TeamHeading = new Regex(@"^team\s*\d*$", RegexOptions.IgnoreCase);
+        public bool DropOtherTeams(Dictionary<string, object> values)
+        {
+            bool other = false, changed = false;
+            foreach (var name in (Fields ?? new List<FieldDef>()).Where(f => f.Type == "text" && f.HasArea).OrderBy(f => f.Area.Y))
+            {
+                object read;
+                if (!other && values.TryGetValue(name.Id, out read) && read != null
+                    && TeamHeading.IsMatch(Convert.ToString(read, CultureInfo.InvariantCulture).Trim())) other = true;
+                if (!other) continue;
+                foreach (var f in new[] { name, RowPartner(name) })
+                    if (f != null && values.TryGetValue(f.Id, out read) && read != null)
+                    {
+                        values[f.Id] = null;
+                        changed = true;
+                    }
+            }
+            return changed;
+        }
+
         // Which row is mine? The one whose name matches the player name from the settings – the
         // rows swap places between matches. Its stars go into the derived "Eigene MMR" field.
         // Returns the name field that matched, or null.

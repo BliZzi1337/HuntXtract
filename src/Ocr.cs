@@ -472,8 +472,10 @@ namespace Kopfgeld
         // the text is whatever differs most from it. Works for light and dark text.
         // MMR rating: count the lit stars in the marked area. No text recognition needed – lit
         // stars are nearly white, empty ones dark grey, so the bright columns are counted as
-        // groups. Every group at least three pixels wide is one star.
-        static FieldReading CountStars(Bitmap crop)
+        // groups. Every group at least three pixels wide is one star. Since Hunt 2.10 a half star
+        // can end the row: only its left half is lit, so its group is about half as wide as a
+        // star is tall.
+        internal static FieldReading CountStars(Bitmap crop)
         {
             int w = crop.Width, h = crop.Height;
             if (w < 6 || h < 3) return new FieldReading { Raw = "", Value = null };
@@ -483,12 +485,20 @@ namespace Kopfgeld
             if (brightest < 70) return new FieldReading { Raw = Lang.T("keine Sterne", "no stars"), Value = 0L };
             int threshold = Math.Max(90, (int)(brightest * 0.6));
 
-            int stars = 0, run = 0, runPixels = 0;
+            var widths = new List<int>();
+            int run = 0, runPixels = 0, top = h, bottom = -1;
             int minPixels = Math.Max(2, h / 4);
-            for (int x = 0; x < w; x++)
+            for (int x = 0; x <= w; x++)
             {
                 int bright = 0;
-                for (int y = 0; y < h; y++) if (gray[y * w + x] >= threshold) bright++;
+                if (x < w)
+                    for (int y = 0; y < h; y++)
+                        if (gray[y * w + x] >= threshold)
+                        {
+                            bright++;
+                            if (y < top) top = y;
+                            if (y > bottom) bottom = y;
+                        }
                 if (bright > 0)
                 {
                     run++;
@@ -496,13 +506,16 @@ namespace Kopfgeld
                 }
                 else
                 {
-                    if (run >= 3 && runPixels >= minPixels) stars++;
+                    if (run >= 3 && runPixels >= minPixels) widths.Add(run);
                     run = 0;
                     runPixels = 0;
                 }
             }
-            if (run >= 3 && runPixels >= minPixels) stars++;
-            return new FieldReading { Raw = stars == 1 ? Lang.T("1 Stern", "1 star") : Lang.F("{0} Sterne", "{0} stars", stars), Value = (long)stars };
+            // A star is about as wide as it is tall; the height also covers a lone half star.
+            int full = Math.Max(widths.Count > 0 ? widths.Max() : 0, bottom - top + 1);
+            double stars = widths.Sum(width => width < full * 0.75 ? 0.5 : 1.0);
+            object value = stars % 1 == 0 ? (object)(long)stars : stars;
+            return new FieldReading { Raw = stars == 1 ? Lang.T("1 Stern", "1 star") : Lang.F("{0} Sterne", "{0} stars", stars), Value = value };
         }
 
         static byte[] Gray(Bitmap crop)

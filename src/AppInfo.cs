@@ -10,7 +10,7 @@ namespace Kopfgeld
     static class AppInfo
     {
         public const string Name = "HuntXtract";
-        public const string Version = "2.1.0";
+        public const string Version = "2.2.0";
 
         public static string Subtitle
         {
@@ -18,6 +18,7 @@ namespace Kopfgeld
         }
         public const string Author = "Chris aka BliZzi1337";
         public const string AuthorUrl = "https://steamcommunity.com/id/blizzi1337/";
+        public const string ReleasesApi = "https://api.github.com/repos/BliZzi1337/HuntXtract/releases/latest";
         // Virtual origin for the built-in UI; ".example" never resolves, WebView2 serves it from resources.
         // Still named after "Bounty Ledger": the browser storage of the UI belongs to this origin.
         public const string UiOrigin = "https://bountyledger.example";

@@ -216,6 +216,24 @@ match. The overlay uses the language of the program. Old addresses with "?scope=
 working but don't pick up changes – replace them once with the new address.
 
 
+Team
+----
+The "Team" card on the overview uses the names from Team Details: by team size (solo, duo,
+trio) and for each teammate how many matches, how often you extracted, your average kills
+and bounty and when you last played. Today, 30 days or all time.
+- Since Hunt 2.10 the stars come in halves (4.5 ★). HuntXtract reads them and you can enter
+  them by hand. The stars are now a rank among the active players, so the chart marks where
+  2.10 begins.
+- In a duo or solo the next row of Team Details is the heading "Team 2". HuntXtract leaves it
+  and every row below out (also for matches saved earlier), so the team MMR only counts
+  your own team.
+
+Updates
+-------
+On start HuntXtract asks GitHub for the newest release. If there is a newer one, a link
+appears under the version at the bottom left. Nothing about you is sent.
+
+
 Your data
 ---------
 Everything is in the "Daten" subfolder:

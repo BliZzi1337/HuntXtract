@@ -220,6 +220,25 @@ Karte für das letzte Match. Alte Adressen mit "?scope=…" laufen weiter, über
 keine Änderungen – ersetz sie einmal durch die neue Adresse.
 
 
+Team
+----
+Die Karte "Team" in der Übersicht nutzt die Namen aus den Team Details: nach Teamgröße (Solo,
+Duo, Trio) und für jeden Mitspieler, wie viele Matches, wie oft ihr extrahiert habt, deine
+Kills und dein Bounty im Schnitt und wann ihr zuletzt gespielt habt. Heute, 30 Tage oder
+gesamt.
+- Seit Hunt 2.10 gibt es halbe Sterne (4,5 ★). HuntXtract liest sie, und du kannst sie von
+  Hand eintragen. Die Sterne sind jetzt ein Rang unter den aktiven Spielern, deshalb markiert
+  der Verlauf, wo 2.10 beginnt.
+- Im Duo oder solo steht in der nächsten Zeile der Team Details die Überschrift "Team 2".
+  HuntXtract lässt sie und alle Zeilen darunter weg (auch bei früher gespeicherten Matches),
+  damit die Team-MMR nur dein eigenes Team zählt.
+
+Updates
+-------
+Beim Start fragt HuntXtract bei GitHub nach der neuesten Version. Gibt es eine neuere,
+erscheint unten links unter der Version ein Link. Dabei wird nichts über dich gesendet.
+
+
 Deine Daten
 -----------
 Alles liegt im Unterordner "Daten":
