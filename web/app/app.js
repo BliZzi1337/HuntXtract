@@ -1288,6 +1288,7 @@ function openMatch(id) {
       class: 'input',
       type: isNumberType(f.type) ? 'number' : 'text',
       min: '0',
+      step: f.type === 'sterne' ? '0.5' : undefined,
       value: original,
       placeholder: info.state === 'dead' ? 'Dead' : '',
     });
