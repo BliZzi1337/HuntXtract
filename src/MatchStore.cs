@@ -488,6 +488,18 @@ namespace Kopfgeld
             }
         }
 
+        // Saved matches from before 2.2 may hold the "Team 2" heading and its stars as a player
+        // row (duos and solos). Clears them once, see TeamPage.DropOtherTeams.
+        public int DropOtherTeams(TeamPage team)
+        {
+            lock (sync)
+            {
+                int count = matches.Count(m => m.Values != null && team.DropOtherTeams(m.Values));
+                if (count > 0) SaveLocked();
+                return count;
+            }
+        }
+
         public Match Update(int id, Dictionary<string, object> values, string note, string outcome, Calibration calibration)
         {
             lock (sync)

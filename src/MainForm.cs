@@ -98,6 +98,8 @@ namespace Kopfgeld
             if (languages > 1) Log.Write("Wiedererkennung in " + languages + " Spielsprachen");
             // One folder per day and match (pictures from before move there once), then tidy up.
             store.MigrateToFolders(calibration);
+            int otherTeams = calibration.Team != null ? store.DropOtherTeams(calibration.Team) : 0;
+            if (otherTeams > 0) Log.Write("Zeile „Team 2“ aus " + otherTeams + " Matches entfernt");
             RunCleanup(false);
             ocr = OcrService.TryCreate(out ocrError);
             if (ocr != null) Log.Write("Texterkennung: Windows OCR (" + ocr.Language + ")");
@@ -600,6 +602,9 @@ namespace Kopfgeld
                     AppInfo.OpenExternal(AppInfo.LogFile);
                     return null;
 
+                case "checkUpdate":
+                    return await LatestReleaseAsync();
+
                 case "openUrl":
                 {
                     string url = Json.Str(args, "url");
@@ -632,6 +637,35 @@ namespace Kopfgeld
 
                 default:
                     throw new UserError(Lang.T("Unbekannter Befehl: ", "Unknown command: ") + cmd);
+            }
+        }
+
+        // The newest release on GitHub if it is newer than this version, else null. Only reads the
+        // public release list – nothing is sent. Offline or any error: null, no message.
+        static async Task<object> LatestReleaseAsync()
+        {
+            try
+            {
+                using (var web = new System.Net.WebClient())
+                {
+                    System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+                    web.Headers["User-Agent"] = AppInfo.Name;
+                    web.Encoding = System.Text.Encoding.UTF8;
+                    var release = Json.Parse(await web.DownloadStringTaskAsync(AppInfo.ReleasesApi));
+                    string tag = (Json.Str(release, "tag_name") ?? "").TrimStart('v', 'V');
+                    Version latest;
+                    if (!Version.TryParse(tag, out latest) || latest <= Version.Parse(AppInfo.Version)) return null;
+                    string url = Json.Str(release, "html_url");
+                    var d = new Dictionary<string, object>();
+                    d["version"] = tag;
+                    d["url"] = AppInfo.IsWebUri(url) ? url : null;
+                    return d;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Update-Prüfung: " + ex.Message);
+                return null;
             }
         }
 
