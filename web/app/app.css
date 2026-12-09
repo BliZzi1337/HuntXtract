@@ -359,6 +359,10 @@ input[type="color"] { width: 44px; height: 32px; padding: 2px; background: var(-
 .team-table .n { color: var(--faint); white-space: nowrap; }
 .team-table .ok { color: var(--ok); }
 .team-table .bad { color: var(--bad); }
+.chart-mark { align-self: stretch; position: relative; flex: none; width: 0; border-left: 1px dashed var(--gold); }
+.chart-mark span { position: absolute; top: -2px; left: 4px; font-size: 10px; color: var(--gold); white-space: nowrap; }
+.update-link { display: block; margin-top: 4px; color: var(--gold); text-decoration: none; }
+.update-link:hover { text-decoration: underline; }
 .search-stats .map-stat b { font-size: 22px; font-family: var(--display); font-weight: var(--display-weight); }
 .search-parts { display: grid; gap: 8px; max-width: 640px; }
 .search-part { display: grid; grid-template-columns: 110px minmax(0, 1fr) 48px 82px; align-items: center; gap: 12px; font-size: 13px; }

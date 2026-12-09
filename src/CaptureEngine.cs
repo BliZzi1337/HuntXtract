@@ -716,6 +716,7 @@ namespace Kopfgeld
                     values[field.Id] = reading.Value;
                     raw[field.Id] = reading.Raw;
                 }
+                cal.Team.DropOtherTeams(values);
                 cal.Team.DeriveOwnMmr(values, s.PlayerName);
                 byte[] screenshot = s.SaveScreenshots ? Imaging.EncodeJpeg(frame, 85, s.ScreenshotWidth) : null;
                 var handler = mergeTeam;

@@ -1076,6 +1076,8 @@ function teamCard() {
   return card;
 }
 
+const HUNT_210 = new Date('2026-12-08T00:00:00');
+
 function chartCard(numericOnly) {
   const card = h('div', { class: 'card' });
   // Levels and MMR are worth a look over time as well.
@@ -1097,8 +1099,13 @@ function chartCard(numericOnly) {
   const values = recent.map((m) => (typeof m.values[fieldId] === 'number' ? m.values[fieldId] : null));
   const max = Math.max(1, ...values.filter((v) => v !== null));
   const bars = h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: '6px', height: '170px', padding: '6px 2px 0' } });
+  const stars = numeric.some((f) => f.id === fieldId && f.type === 'sterne');
   recent.forEach((m, i) => {
     const v = values[i];
+    // Since Hunt 2.10 the stars are a rank among the active players, not a fixed MMR range.
+    if (stars && i > 0 && new Date(recent[i - 1].time) < HUNT_210 && new Date(m.time) >= HUNT_210) {
+      bars.append(h('div', { class: 'chart-mark', title: 'Hunt 2.10: Sterne zählen ab hier nach Rang unter den aktiven Spielern' }, h('span', {}, '2.10')));
+    }
     const st = outcomeOf(m);
     const color = st === 'extrahiert' ? 'var(--ok)' : st === 'gestorben' ? 'var(--bad)' : 'var(--faint)';
     const height = v === null ? 3 : Math.max(3, (v / max) * 150);
@@ -3622,6 +3629,12 @@ async function boot() {
     applyLook(state.settings);
     document.fonts.addEventListener('loadingdone', fitBrand);
     document.getElementById('sidebarFoot').textContent = 'Version ' + data.app.version;
+    // A newer release on GitHub: a link under the version, opened in the browser.
+    api.call('checkUpdate').then((u) => {
+      if (!u || !u.url) return;
+      document.getElementById('sidebarFoot').append(h('a', { class: 'update-link', href: '#', onclick: (e) => { e.preventDefault(); api.call('openUrl', { url: u.url }); } },
+        t('Neue Version {v} verfügbar', { v: u.version })));
+    }).catch(() => {});
     const author = document.getElementById('brandAuthor');
     author.textContent = 'by ' + data.app.author;
     author.href = data.app.authorUrl;

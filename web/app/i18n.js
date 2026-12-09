@@ -731,6 +731,8 @@ const EN = {
   'Nach Teamgröße': 'By team size',
   'Mitspieler': 'Teammates',
   'und {n} weitere': 'and {n} more',
+  'Neue Version {v} verfügbar': 'New version {v} available',
+  'Hunt 2.10: Sterne zählen ab hier nach Rang unter den aktiven Spielern': 'Hunt 2.10: from here on the stars are a rank among the active players',
 
   // Straight from the monitor only Hunt is captured
   'Hunt nicht im Vordergrund': 'Hunt not in front',
