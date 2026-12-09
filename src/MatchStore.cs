@@ -37,13 +37,14 @@ namespace Kopfgeld
             }
         }
 
-        public long? Number(string fieldId)
+        // double, not long: star ratings can be halves (4.5) since Hunt 2.10.
+        public double? Number(string fieldId)
         {
             object v;
             if (Values == null || !Values.TryGetValue(fieldId, out v) || v == null || v is string) return null;
             try
             {
-                return Convert.ToInt64(v, CultureInfo.InvariantCulture);
+                return Convert.ToDouble(v, CultureInfo.InvariantCulture);
             }
             catch
             {
@@ -523,7 +524,15 @@ namespace Kopfgeld
             if (value == null) return null;
             string s = Convert.ToString(value, CultureInfo.InvariantCulture).Trim();
             if (s.Length == 0) return null;
-            if (type == "number" || type == "stand" || type == "sterne")
+            if (type == "sterne")
+            {
+                // Half stars since Hunt 2.10: "4.5" or "4,5", rounded to the nearest half.
+                double d;
+                if (!double.TryParse(s.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out d) || d < 0 || d > 10) return null;
+                d = Math.Round(d * 2) / 2;
+                return d % 1 == 0 ? (object)(long)d : d;
+            }
+            if (type == "number" || type == "stand")
             {
                 long n;
                 string digits = new string(s.Where(char.IsDigit).ToArray());
@@ -807,7 +816,7 @@ namespace Kopfgeld
             var levelAvgs = new Dictionary<string, object>();
             foreach (var f in levels)
             {
-                long? value = null;
+                double? value = null;
                 for (int i = list.Count - 1; i >= 0 && !value.HasValue; i--) value = list[i].Number(f.Id);
                 lasts[f.Id] = value.HasValue ? (object)value.Value : null;
                 var seen = list.Select(m => m.Number(f.Id)).Where(v => v.HasValue).Select(v => v.Value).ToList();
