@@ -157,6 +157,7 @@ const state = {
   view: null,
   matchFilter: store.get('matchFilter', 'today'),
   mapPeriod: store.get('mapPeriod', 'all'),
+  teamPeriod: store.get('teamPeriod', 'all'),
   chartField: store.get('chartField', null),
   freshUntil: 0,
 };
@@ -733,6 +734,8 @@ function renderDashboard() {
   root.append(h('div', { class: 'grid-2' }, lastMatchCard(s.last), last10Card(s.last10, numeric, hasStatus)));
   root.append(chartCard(numeric));
   root.append(mapsCard());
+  const team = teamCard();
+  if (team) root.append(team);
   const searches = searchCard();
   if (searches) root.append(searches);
   root.append(allTimeCard(s.all, numeric, hasStatus));
@@ -984,6 +987,92 @@ function mapsCard() {
   card.append(grid);
   const unnamed = list.length - named.length;
   if (unnamed) card.append(h('p', { class: 'small faint', style: { marginTop: '10px' } }, t(unnamed === 1 ? '1 Match ohne Karte' : '{n} Matches ohne Karte', { n: unnamed })));
+  return card;
+}
+
+// The names from Team Details, top row first. With fewer than three players the next row is
+// the heading of the next team ("Team 2"), so the own team ends there.
+const TEAM_HEADING = /^team\s*\d*$/i;
+function teamOf(match, nameFields) {
+  const names = [];
+  for (const f of nameFields) {
+    const name = String(match.values[f.id] || '').trim();
+    if (TEAM_HEADING.test(name)) break;
+    if (name) names.push(name);
+  }
+  return names;
+}
+
+// With whom and in which team size: matches, extraction rate and the averages of the first kill
+// and reward field (as on the maps), from the matches with Team Details.
+function teamCard() {
+  const nameFields = ((state.calibration.team && state.calibration.team.fields) || [])
+    .filter((f) => f.type === 'text' && f.area).sort((a, b) => a.area.y - b.area.y);
+  if (!nameFields.length) return null;
+  const period = MAP_PERIODS.some(([key]) => key === state.teamPeriod) ? state.teamPeriod : 'all';
+  const since = period === 'today' ? new Date(state.stats.dayStart).getTime() : period === '30' ? Date.now() - 30 * 86400000 : 0;
+  const own = (state.settings.playerName || '').trim().toLowerCase();
+  const list = state.matches.filter((m) => new Date(m.time).getTime() >= since)
+    .map((m) => ({ m, names: teamOf(m, nameFields) })).filter((x) => x.names.length);
+  const segmented = h('div', { class: 'segmented' }, MAP_PERIODS.map(([key, label]) =>
+    h('button', { class: period === key ? 'active' : '', onclick: () => { state.teamPeriod = key; store.set('teamPeriod', key); rerender(); } }, label)));
+  const card = h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h3', {}, 'Team'),
+    h('span', { class: 'muted small' }, t(list.length === 1 ? '1 Match mit Team Details' : '{n} Matches mit Team Details', { n: list.length })),
+    h('span', { class: 'spacer' }), segmented));
+  if (!list.length) {
+    card.append(h('p', { class: 'muted small' }, 'Keine Matches mit Team Details in diesem Zeitraum'));
+    return card;
+  }
+  const { groups } = matchGroups(valueFields());
+  const averaged = [groups[0], groups[1]].map((g) => g.fields.find((f) => f.type === 'number')).filter(Boolean);
+  // One row of the table: label, matches, extraction rate, averages, last played.
+  const head = ['', 'Matches', 'Extraction', ...averaged.map((f) => ['Ø ', f.label]), 'Zuletzt'];
+  const table = () => h('div', { class: 'team-table', style: { gridTemplateColumns: 'minmax(120px, 1fr) repeat(' + (head.length - 1) + ', auto)' } },
+    head.map((x) => h('div', { class: 'h' }, x)));
+  const row = (label, matches) => {
+    const extracted = matches.filter((m) => outcomeOf(m) === 'extrahiert').length;
+    const died = matches.filter((m) => outcomeOf(m) === 'gestorben').length;
+    const latest = matches[matches.length - 1];
+    const cells = [h('div', { class: 'k' }, label), h('div', { class: 'v' }, fmt.int(matches.length)),
+      h('div', { class: extracted + died ? (extracted >= died ? 'ok' : 'bad') : '', title: t('{n}× Extracted · {m}× Died', { n: extracted, m: died }) },
+        extracted + died ? fmt.pct(extracted / (extracted + died)) : '–')];
+    for (const f of averaged) {
+      const values = matches.map((m) => m.values[f.id]).filter((v) => typeof v === 'number');
+      cells.push(h('div', {}, values.length ? fmt.dec(values.reduce((a, b) => a + b, 0) / values.length) : '–'));
+    }
+    cells.push(h('div', { class: 'n', title: t('{date}, {time} Uhr', { date: fmt.date(latest.time), time: fmt.time(latest.time) }) }, fmt.rel(latest.time)));
+    return cells;
+  };
+
+  const bySize = table();
+  for (const [size, label] of [[1, 'Solo'], [2, 'Duo'], [3, 'Trio']]) {
+    const matches = list.filter((x) => Math.min(3, x.names.length) === size).map((x) => x.m);
+    if (matches.length) bySize.append(...row(label, matches));
+  }
+  card.append(h('div', { class: 'tier-label' }, 'Nach Teamgröße'), bySize);
+
+  // Teammates: everyone in the own team but me, most matches first.
+  const mates = new Map();
+  for (const { m, names } of list) {
+    for (const name of names) {
+      if (name.toLowerCase() === own) continue;
+      const key = name.toLowerCase();
+      if (!mates.has(key)) mates.set(key, { name, matches: [] });
+      mates.get(key).matches.push(m);
+    }
+  }
+  const ranked = [...mates.values()].sort((a, b) => b.matches.length - a.matches.length
+    || new Date(b.matches[b.matches.length - 1].time) - new Date(a.matches[a.matches.length - 1].time));
+  if (ranked.length) {
+    const shown = ranked.slice(0, 10);
+    const byMate = table();
+    // Names stay as Hunt shows them.
+    for (const mate of shown) byMate.append(...row(document.createTextNode(mate.name), mate.matches));
+    card.append(h('div', { class: 'tier-label', style: { marginTop: '18px' } }, 'Mitspieler'), byMate);
+    if (ranked.length > shown.length) {
+      card.append(h('p', { class: 'small faint', style: { marginTop: '10px' } }, t('und {n} weitere', { n: ranked.length - shown.length })));
+    }
+  }
   return card;
 }
 

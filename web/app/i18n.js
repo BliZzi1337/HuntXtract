@@ -724,6 +724,14 @@ const EN = {
   '1 Match ohne Karte': '1 match without a map',
   '{n} Matches ohne Karte': '{n} matches without a map',
 
+  // Team on the overview
+  '1 Match mit Team Details': '1 match with Team Details',
+  '{n} Matches mit Team Details': '{n} matches with Team Details',
+  'Keine Matches mit Team Details in diesem Zeitraum': 'No matches with Team Details in this period',
+  'Nach Teamgröße': 'By team size',
+  'Mitspieler': 'Teammates',
+  'und {n} weitere': 'and {n} more',
+
   // Straight from the monitor only Hunt is captured
   'Hunt nicht im Vordergrund': 'Hunt not in front',
   'Hunt läuft nicht': 'Hunt isn’t running',
