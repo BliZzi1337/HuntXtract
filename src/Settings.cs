@@ -41,6 +41,9 @@ namespace Kopfgeld
         // pictures ("pictures", values and statistics stay) or the whole match ("matches").
         public string KeepMatches { get; set; }
         public string KeepWhat { get; set; }
+        // The highest match number ever given, so a number is never used twice – also not after
+        // tidying up has deleted every match.
+        public int LastMatchId { get; set; }
 
         // Behaviour
         // "en" or "de". Not set in files from before 1.4.0 – those users keep German (see Load).
