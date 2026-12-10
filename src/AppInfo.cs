@@ -10,7 +10,7 @@ namespace Kopfgeld
     static class AppInfo
     {
         public const string Name = "HuntXtract";
-        public const string Version = "2.2.0";
+        public const string Version = "2.2.1";
 
         public static string Subtitle
         {
