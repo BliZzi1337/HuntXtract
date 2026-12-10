@@ -3643,6 +3643,7 @@ async function boot() {
     await liveTrail.sync(state.status);
     show(data.calibration.ready ? 'dashboard' : 'setup');
     if (data.app.ocrError) toast('error', data.app.ocrError, 12000);
+    if (data.app.cleanupNotice) toast('warn', data.app.cleanupNotice, 15000);
     // First start (or never finished): offer the guided tour.
     if (!data.settings.tourDone) setTimeout(() => tour.start(), 600);
   } catch (e) {

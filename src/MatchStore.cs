@@ -116,6 +116,14 @@ namespace Kopfgeld
         readonly object sync = new object();
         List<Match> matches = new List<Match>();
         List<DeletedMatch> deleted = new List<DeletedMatch>();
+        int lastId;
+
+        // The highest number ever given (Settings.LastMatchId): new matches count on from there.
+        public int LastId
+        {
+            get { lock (sync) return lastId; }
+            set { lock (sync) lastId = value; }
+        }
 
         public void Load()
         {
@@ -232,9 +240,10 @@ namespace Kopfgeld
                 result = AddResult.Saved;
 
                 var now = DateTimeOffset.Now;
+                lastId = Math.Max(lastId, matches.Count == 0 ? 0 : matches.Max(m => m.Id)) + 1;
                 var match = new Match
                 {
-                    Id = matches.Count == 0 ? 1 : matches.Max(m => m.Id) + 1,
+                    Id = lastId,
                     Time = now.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", CultureInfo.InvariantCulture),
                     Manual = pending.Manual,
                     Values = pending.Values,
@@ -722,7 +731,12 @@ namespace Kopfgeld
                     .Append(';').Append(Csv(m.MapName ?? ""));
                 string outcome = m.EffectiveOutcome(status);
                 sb.Append(';').Append(outcome == "extrahiert" ? "Extracted" : outcome == "gestorben" ? "Died" : "");
-                foreach (var f in fields) sb.Append(';').Append(Csv(m.Text(f.Id)));
+                foreach (var f in fields)
+                {
+                    // Numbers in the language of the export: German Excel reads "4.5" (half stars) as 4 May.
+                    double? n = f.Type == "text" ? null : m.Number(f.Id);
+                    sb.Append(';').Append(Csv(n.HasValue ? n.Value.ToString(Lang.Culture) : m.Text(f.Id)));
+                }
                 sb.Append(';').Append(m.Manual ? yes : no).Append(';').Append(m.Edited ? yes : no).Append(';').Append(Csv(m.Note ?? ""));
                 sb.AppendLine();
             }

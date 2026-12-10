@@ -36,6 +36,8 @@ namespace Kopfgeld
         readonly OverlayProfiles overlays = new OverlayProfiles();
         readonly OcrService ocr;
         readonly string ocrError;
+        // What the cleanup at the start deleted, shown once the UI is up.
+        string cleanupNotice;
         readonly CaptureEngine engine;
         // Hunt's own log: menu or match, on which map.
         readonly HuntLog huntLog = new HuntLog();
@@ -86,6 +88,7 @@ namespace Kopfgeld
             tray.DoubleClick += (s, e) => RestoreWindow();
 
             store.Load();
+            store.LastId = settings.LastMatchId;
             searches.Load();
             overlays.Load();
             // New here and Hunt runs in 1920 × 1080: the setup that comes with HuntXtract, ready to use.
@@ -100,7 +103,17 @@ namespace Kopfgeld
             store.MigrateToFolders(calibration);
             int otherTeams = calibration.Team != null ? store.DropOtherTeams(calibration.Team) : 0;
             if (otherTeams > 0) Log.Write("Zeile „Team 2“ aus " + otherTeams + " Matches entfernt");
-            RunCleanup(false);
+            // After a long break this can be all matches at once: worth a word in the program, not only
+            // in the log. The UI isn't up yet, init brings it.
+            int gone = RunCleanup(false);
+            if (gone > 0 && settings.KeepWhat == "matches")
+            {
+                string keep = settings.KeepMatches.EndsWith("d", StringComparison.Ordinal)
+                    ? Lang.F("{0} Tage", "{0} days", settings.KeepMatches.TrimEnd('d'))
+                    : Lang.F("die letzten {0}", "the last {0}", settings.KeepMatches);
+                cleanupNotice = Lang.F("{0} alte Matches gelöscht (Matches behalten: {1}). Die Sicherungen der letzten 14 Tage liegen in Daten\\sicherungen.",
+                    "{0} old matches deleted (keep matches: {1}). Backups of the last 14 days are in Daten\\sicherungen.", gone, keep);
+            }
             ocr = OcrService.TryCreate(out ocrError);
             if (ocr != null) Log.Write("Texterkennung: Windows OCR (" + ocr.Language + ")");
             else Log.Write(ocrError);
@@ -430,7 +443,11 @@ namespace Kopfgeld
             switch (cmd)
             {
                 case "init":
-                    return InitPayload();
+                {
+                    var payload = InitPayload();
+                    cleanupNotice = null; // shown once, not again when the page reloads
+                    return payload;
+                }
 
                 case "saveSettings":
                 {
@@ -681,6 +698,7 @@ namespace Kopfgeld
             app["ocrLanguage"] = ocr != null ? ocr.Language : null;
             app["ocrCyrillic"] = ocr != null ? ocr.CyrillicLanguage : null;
             app["ocrError"] = ocrError;
+            app["cleanupNotice"] = cleanupNotice;
             app["firstRun"] = firstRun;
             app["steamName"] = steamName;
             app["preset"] = Presets.ToUi(settings);
@@ -1031,6 +1049,18 @@ namespace Kopfgeld
                 d["completed"] = completed;
                 PostEvent("matchSaved", d);
                 PublishStats(true);
+                if (match.Id > settings.LastMatchId)
+                {
+                    settings.LastMatchId = match.Id;
+                    try
+                    {
+                        settings.Save();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Write("Letzte Match-Nummer nicht gespeichert: " + ex.Message);
+                    }
+                }
                 if (settings.Sound) Chime.Play();
                 ShowInGame(completed ? Lang.F("Match #{0} ergänzt", "Match #{0} completed", match.Id) : Lang.F("Match #{0} gespeichert", "Match #{0} saved", match.Id),
                     pending.Note ?? ValueSummary(match, cal), 4500, 1);
@@ -1163,16 +1193,17 @@ namespace Kopfgeld
         }
 
         // Old matches or their pictures go, as set under "Aufbewahren".
-        void RunCleanup(bool publish)
+        int RunCleanup(bool publish)
         {
             long bytes;
             int count = store.Cleanup(settings.KeepMatches, settings.KeepWhat, true, out bytes);
-            if (count == 0) return;
+            if (count == 0) return 0;
             Log.Write((settings.KeepWhat == "matches" ? "Aufgeräumt: " + count + " alte Matches gelöscht" : "Aufgeräumt: Bilder von " + count + " alten Matches gelöscht")
                 + " (" + Math.Round(bytes / 1048576.0, 1).ToString(CultureInfo.InvariantCulture) + " MB)");
-            if (!publish) return;
+            if (!publish) return count;
             RefreshStats();
             PublishStats(true);
+            return count;
         }
 
         // What the pictures and values of all matches take on disk.
