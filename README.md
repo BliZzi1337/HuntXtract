@@ -15,7 +15,8 @@ by Chris aka BliZzi1337 · [Twitch](https://www.twitch.tv/blizzi1337) · [Steam]
 HuntXtract is a free stats tracker for **Hunt: Showdown 1896**. After every match it reads your
 **Mission Summary** straight from the screen (or from your OBS game capture) and keeps track of
 kills, bounty, Hunt Dollars, extraction rate, MMR and more – per day, per map and all time.
-It never touches the game: no injection, no memory reading, no internet needed. All data stays on your PC.
+It never touches the game: no injection, no memory reading. All data stays on your PC, and it works offline –
+the only thing it looks up online is whether GitHub has a newer version.
 
 ![HuntXtract overview](docs/screenshot-overview.png)
 
@@ -24,7 +25,10 @@ It never touches the game: no injection, no memory reading, no internet needed. 
 - **Automatic match tracking** – recognises the Mission Summary, waits until all points are handed
   out and reads Hunters Killed, Monsters Killed, Bounty Collected, Hunt Dollars, Bloodline and Hunter
   Progress, Event Points and whatever else you mark. Extracted or died is worked out by itself.
-- **Team Details & MMR** – Match MMR, your own MMR and your teammates with their stars.
+- **Team Details & MMR** – Match MMR, your own MMR and your teammates with their stars, including the
+  half stars since Hunt 2.10.
+- **Team card** – your stats as solo, duo and trio and with each teammate: matches, extraction rate,
+  Ø kills, Ø bounty and when you last played together.
 - **Map statistics** – how often you played Stillwater Bayou, Lawson Delta, DeSalle and Mammon's
   Gulch, with extraction rate and averages per map.
 - **Trail on the map** – every look at the map (Tab) marks where you were; after the match you see
@@ -65,8 +69,10 @@ that is because of the missing signature, not because of anything in the program
 **HuntXtract** ist ein kostenloser Match-Tracker für **Hunt: Showdown 1896**. Nach jedem Match liest
 es die **Mission Summary** aus – direkt vom Bildschirm oder aus deiner OBS-Spielaufnahme – und führt
 Buch über Kills, Bounty, Hunt Dollars, Extraction Rate, MMR und mehr: pro Tag, pro Karte und insgesamt.
-Dazu Team Details mit MMR, die Laufspur auf der Karte, Overlays für OBS und eine fertige Einrichtung
-für 16:9 ab 1920 × 1080 (Deutsch und Englisch). Kein Eingriff ins Spiel, alle Daten bleiben auf deinem PC.
+Dazu Team Details mit MMR und halben Sternen, Werte nach Teamgröße und Mitspieler, die Laufspur auf der
+Karte, Overlays für OBS und eine fertige Einrichtung für 16:9 ab 1920 × 1080 (Deutsch und Englisch).
+Kein Eingriff ins Spiel, alle Daten bleiben auf deinem PC. Online schaut es nur bei GitHub nach, ob es
+eine neuere Version gibt.
 
 **Installation:** [Neueste Version herunterladen](https://github.com/BliZzi1337/HuntXtract/releases/latest),
 entpacken, den Ordner **HuntXtract** samt **assets** und **Lizenzen** an einen festen Ort legen und
